@@ -1,16 +1,26 @@
 import { motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, Users } from 'lucide-react'
+import { useMemo } from 'react'
 import PageWrapper from '@/components/PageWrapper'
 import Tape from '@/components/Tape'
+import ResonancePanel from '@/components/ResonancePanel'
 import { useAppStore } from '@/store/useAppStore'
 import { identityFragments } from '@/data/identityFragments'
+import { calculateResonanceData } from '@/utils/resonanceUtils'
+import { mockCommunityUsers } from '@/data/communityUsers'
 
 export default function CommunityPage() {
   const identityCards = useAppStore((state) => state.identityCards)
 
+  const resonanceData = useMemo(() => {
+    return calculateResonanceData(identityCards)
+  }, [identityCards])
+
+  const allCommunityCards = [...mockCommunityUsers, ...identityCards]
+
   const fragmentCounts: Record<string, number> = {}
-  for (const card of identityCards) {
+  for (const card of allCommunityCards) {
     for (const id of card.selectedFragments) {
       fragmentCounts[id] = (fragmentCounts[id] || 0) + 1
     }
@@ -42,20 +52,14 @@ export default function CommunityPage() {
         <div className="w-[140px]" />
       </div>
 
-      {identityCards.length === 0 ? (
-        <motion.div
-          className="text-center py-20 bg-white sticker-border"
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-        >
-          <div className="text-6xl mb-4">🤝</div>
-          <h3 className="handwritten text-2xl text-ink-black mb-2">还没有身份卡</h3>
-          <p className="text-ink-black/60 mb-6">先去生成你的第一张身份卡，然后看看你和多少人有共鸣！</p>
-          <Link to="/identity" className="sticker-btn bg-neon-orange text-white inline-flex items-center">
-            🧩 去生成身份卡
-          </Link>
-        </motion.div>
-      ) : (
+      <div className="mb-8">
+        <ResonancePanel 
+          resonanceData={resonanceData} 
+          hasIdentityCards={identityCards.length > 0} 
+        />
+      </div>
+
+      {identityCards.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           <div className="relative bg-white sticker-border p-6">
             <Tape color="pink" rotate={-4} width={70} className="top-0 left-6" />
@@ -65,7 +69,7 @@ export default function CommunityPage() {
                 最普遍的经历 TOP 10
               </h3>
               <p className="text-sm text-ink-black/50 mb-4">
-                共有 {identityCards.length} 位少年参与了拼图
+                共有 {allCommunityCards.length} 位少年参与了拼图
               </p>
               <div className="space-y-3">
                 {topFragments.map((item, index) => {
